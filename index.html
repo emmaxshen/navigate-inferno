@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Navigate the Inferno</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --gold:#c8a44a;--pale:#e8dcc8;
+      --font-t:'Cinzel',serif;--font-b:'EB Garamond',Georgia,serif;
+    }
+    html{scroll-behavior:smooth}
+    body{background:#05050f;color:var(--pale);font-family:var(--font-b);font-size:18px;line-height:1.75;overflow-x:hidden}
+
+    /* ── DEPTH BAR ── */
+    #depth-bar{position:fixed;top:0;left:0;width:3px;height:100vh;background:rgba(255,255,255,.05);z-index:100}
+    #depth-fill{width:100%;background:linear-gradient(to bottom,var(--gold),#8b1a1a,#1a4b6b);height:0%;transition:height .1s linear}
+    #progress-top{position:fixed;top:0;left:0;right:0;height:2px;background:linear-gradient(to right,var(--gold),#8b1a1a,#1a4b6b);transform-origin:left;transform:scaleX(0);z-index:200;transition:transform .1s linear}
+
+    /* ── REVEAL ── */
+    .reveal{opacity:0;transform:translateY(28px);transition:opacity .85s ease,transform .85s ease}
+    .reveal.visible{opacity:1;transform:translateY(0)}
+    .reveal-d1{transition-delay:.1s}.reveal-d2{transition-delay:.2s}.reveal-d3{transition-delay:.3s}
+
+    /* ── LANDING ── */
+    #landing{
+      min-height:100vh;position:relative;overflow:hidden;
+      background:radial-gradient(ellipse at 50% 30%,#1a1240 0%,#080618 55%,#020208 100%);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      text-align:center;padding:60px 24px;
+    }
+    .stars{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+    .star{position:absolute;border-radius:50%;background:#fff;animation:twinkle var(--d,3s) ease-in-out infinite var(--delay,0s)}
+    @keyframes twinkle{0%,100%{opacity:var(--a,.2)}50%{opacity:var(--b,.7)}}
+    .l-eye{font-family:var(--font-t);font-size:10px;letter-spacing:.4em;color:var(--gold);opacity:.7;margin-bottom:20px}
+    .l-title{font-family:var(--font-t);font-size:clamp(3rem,9vw,6.5rem);font-weight:900;color:#fff;line-height:1.05;text-shadow:0 0 60px rgba(200,164,74,.2);margin-bottom:8px}
+    .l-title span{color:var(--gold)}
+    .l-sub{font-family:var(--font-t);font-size:clamp(.75rem,1.8vw,.95rem);letter-spacing:.28em;color:rgba(200,164,74,.55);margin-bottom:44px}
+    .l-intro{max-width:600px;font-style:italic;font-size:clamp(.95rem,2vw,1.15rem);color:#b0a080;line-height:1.9;margin-bottom:52px}
+    .l-intro strong{color:var(--pale);font-style:normal}
+    .cta{display:inline-block;font-family:var(--font-t);font-size:.8rem;letter-spacing:.35em;color:var(--gold);border:1px solid rgba(200,164,74,.35);padding:15px 38px;text-decoration:none;transition:all .4s}
+    .cta:hover{background:rgba(200,164,74,.08);border-color:var(--gold);box-shadow:0 0 30px rgba(200,164,74,.12)}
+    .scroll-hint{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;animation:bob 2.5s ease-in-out infinite}
+    @keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(8px)}}
+    .scroll-hint span{font-family:var(--font-t);font-size:9px;letter-spacing:.3em;color:rgba(200,164,74,.45)}
+    .scroll-line{width:1px;height:36px;background:linear-gradient(to bottom,rgba(200,164,74,.45),transparent)}
+
+    /* ── SECTION BASE ── */
+    .cs{min-height:100vh;padding:80px 24px 100px;display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden}
+    .inner{max-width:820px;width:100%;position:relative;z-index:2}
+
+    /* ── ANIMATED SCENE ── */
+    .scene{
+      width:100%;height:200px;position:relative;
+      border:1px solid rgba(255,255,255,.07);border-radius:3px;
+      overflow:hidden;margin-bottom:44px;background:rgba(0,0,0,.35);
+    }
+    .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+    .scene-label{
+      position:absolute;bottom:10px;right:14px;
+      font-family:var(--font-t);font-size:8px;letter-spacing:.35em;
+      opacity:.35;pointer-events:none;z-index:3
+    }
+
+    /* ── CIRCLE HEADER ── */
+    .ch{position:relative;margin-bottom:36px}
+    .ch-num{
+      position:absolute;top:-.1em;right:-.02em;
+      font-family:var(--font-t);font-weight:900;
+      font-size:clamp(5rem,18vw,11rem);line-height:.85;
+      color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.04);
+      pointer-events:none;user-select:none;z-index:0
+    }
+    .ch-eye{font-family:var(--font-t);font-size:9px;letter-spacing:.4em;opacity:.5;margin-bottom:8px;position:relative;z-index:1}
+    .ch-name{font-family:var(--font-t);font-size:clamp(2rem,6vw,3.4rem);font-weight:900;line-height:1.1;margin-bottom:4px;position:relative;z-index:1}
+    .ch-canto{font-family:var(--font-t);font-size:10px;letter-spacing:.28em;opacity:.4;margin-bottom:20px;position:relative;z-index:1}
+    .ch-sin{font-style:italic;font-size:clamp(.95rem,2.2vw,1.15rem);opacity:.8;line-height:1.75;max-width:600px;position:relative;z-index:1}
+
+    /* ── TWO-COL GRID ── */
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:32px 0}
+    @media(max-width:580px){.grid2{grid-template-columns:1fr}}
+
+    /* ── CARD ── */
+    .card{
+      border:1px solid rgba(255,255,255,.09);padding:22px 24px;border-radius:2px;
+      background:rgba(0,0,0,.28);backdrop-filter:blur(6px);
+      transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease;
+      cursor:default
+    }
+    .card:hover{transform:translateY(-4px);box-shadow:0 10px 32px rgba(0,0,0,.4)}
+    .c-lbl{font-family:var(--font-t);font-size:8px;letter-spacing:.4em;opacity:.5;margin-bottom:10px;text-transform:uppercase}
+    .c-ttl{font-family:var(--font-t);font-size:.95rem;font-weight:600;margin-bottom:9px}
+    .card p{font-size:.88rem;line-height:1.7;opacity:.8}
+
+    /* ── SINNERS ── */
+    .sinners-card{border:1px solid rgba(255,255,255,.09);padding:22px 24px;border-radius:2px;background:rgba(0,0,0,.28);backdrop-filter:blur(6px);margin-bottom:0}
+    .sinners-card .c-lbl{font-family:var(--font-t);font-size:8px;letter-spacing:.4em;opacity:.5;margin-bottom:14px}
+    .sinner{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer}
+    .sinner:last-child{border-bottom:none}
+    .sinner-name{font-family:var(--font-t);font-size:.82rem;font-weight:600;letter-spacing:.04em;transition:color .25s}
+    .sinner-desc{
+      font-size:.8rem;line-height:1.55;color:rgba(232,220,200,.5);
+      max-height:0;overflow:hidden;opacity:0;
+      transition:max-height .35s ease,opacity .25s ease,padding-top .25s
+    }
+    .sinner:hover .sinner-desc,.sinner.open .sinner-desc{max-height:80px;opacity:1;padding-top:5px}
+    @media(hover:none){.sinner-desc{max-height:80px;opacity:.7;padding-top:5px}} /* always show on touch */
+
+    /* ── QUOTE ── */
+    .quote{
+      margin:28px 0 0;padding:26px 32px;border-left:2px solid;
+      background:rgba(0,0,0,.22);position:relative;
+      transition:background .3s
+    }
+    .quote:hover{background:rgba(0,0,0,.38)}
+    .quote::before{content:'\201C';position:absolute;top:-.15em;left:18px;font-size:4.5rem;font-family:Georgia,serif;opacity:.1;line-height:1}
+    .q-text{font-style:italic;font-size:clamp(.95rem,2vw,1.1rem);line-height:1.85;margin-bottom:12px}
+    .q-attr{font-family:var(--font-t);font-size:9px;letter-spacing:.28em;opacity:.4}
+
+    /* ── WAVY DIVIDERS ── */
+    .divider{width:100%;overflow:hidden;line-height:0;position:absolute;bottom:0;left:0}
+    .divider svg{display:block;width:100%}
+
+    /* ── PER-CIRCLE THEMING ── */
+    /* I Limbo */
+    #limbo{background:linear-gradient(180deg,#100e08,#1c1a10 50%,#0f0e0a)}
+    #limbo .ch-name{color:#c8b87a}#limbo .ch-eye{color:#a09060}
+    #limbo .card:hover{border-color:rgba(180,160,80,.35);box-shadow:0 10px 32px rgba(100,80,20,.2)}
+    #limbo .quote{border-color:rgba(180,160,80,.3)}
+    #limbo .sinner:hover .sinner-name{color:#c8b87a}
+
+    /* II Lust */
+    #lust{background:linear-gradient(180deg,#100007,#250010 50%,#0d0005)}
+    #lust .ch-name{color:#d45070}#lust .ch-eye{color:#a03050}
+    #lust .card:hover{border-color:rgba(200,50,80,.35);box-shadow:0 10px 32px rgba(120,10,40,.3)}
+    #lust .quote{border-color:rgba(200,50,80,.3)}
+    #lust .sinner:hover .sinner-name{color:#d45070}
+
+    /* III Gluttony */
+    #gluttony{background:linear-gradient(180deg,#060f06,#0a1a08 50%,#030a03)}
+    #gluttony .ch-name{color:#6aaa54}#gluttony .ch-eye{color:#4a8040}
+    #gluttony .card:hover{border-color:rgba(60,120,50,.35);box-shadow:0 10px 32px rgba(20,60,10,.25)}
+    #gluttony .quote{border-color:rgba(60,130,50,.3)}
+    #gluttony .sinner:hover .sinner-name{color:#6aaa54}
+
+    /* IV Greed */
+    #greed{background:linear-gradient(180deg,#0d0c00,#1a1800 50%,#090800)}
+    #greed .ch-name{color:#b09030}#greed .ch-eye{color:#807020}
+    #greed .card:hover{border-color:rgba(150,130,0,.35);box-shadow:0 10px 32px rgba(80,70,0,.25)}
+    #greed .quote{border-color:rgba(150,130,0,.3)}
+    #greed .sinner:hover .sinner-name{color:#b09030}
+
+    /* V Wrath */
+    #wrath{background:linear-gradient(180deg,#0f0000,#220000 50%,#080000)}
+    #wrath .ch-name{color:#cc3030}#wrath .ch-eye{color:#992020}
+    #wrath .card:hover{border-color:rgba(180,20,20,.35);box-shadow:0 10px 32px rgba(100,0,0,.35)}
+    #wrath .quote{border-color:rgba(180,20,20,.35)}
+    #wrath .sinner:hover .sinner-name{color:#cc3030}
+
+    /* VI Heresy */
+    #heresy{background:linear-gradient(180deg,#0d0400,#1f0a00 50%,#090200)}
+    #heresy .ch-name{color:#d06020}#heresy .ch-eye{color:#a04010}
+    #heresy .card:hover{border-color:rgba(200,80,0,.35);box-shadow:0 10px 32px rgba(100,30,0,.3)}
+    #heresy .quote{border-color:rgba(200,80,0,.3)}
+    #heresy .sinner:hover .sinner-name{color:#d06020}
+
+    /* VII Violence */
+    #violence{background:linear-gradient(180deg,#0a0000,#180000 50%,#060000)}
+    #violence .ch-name{color:#b02020}#violence .ch-eye{color:#801010}
+    #violence .card:hover{border-color:rgba(140,10,10,.35);box-shadow:0 10px 32px rgba(80,0,0,.4)}
+    #violence .quote{border-color:rgba(140,10,10,.35)}
+    #violence .sinner:hover .sinner-name{color:#b02020}
+
+    /* VIII Fraud */
+    #fraud{background:linear-gradient(180deg,#080012,#120020 50%,#040008)}
+    #fraud .ch-name{color:#9060c0}#fraud .ch-eye{color:#604090}
+    #fraud .card:hover{border-color:rgba(100,30,150,.35);box-shadow:0 10px 32px rgba(50,0,80,.35)}
+    #fraud .quote{border-color:rgba(100,30,150,.3)}
+    #fraud .sinner:hover .sinner-name{color:#9060c0}
+
+    /* IX Treachery */
+    #treachery{background:linear-gradient(180deg,#000508,#00080f 50%,#000204)}
+    #treachery .ch-name{color:#6090c0}#treachery .ch-eye{color:#406080}
+    #treachery .card:hover{border-color:rgba(80,130,180,.35);box-shadow:0 10px 32px rgba(0,30,60,.4)}
+    #treachery .quote{border-color:rgba(80,130,180,.3)}
+    #treachery .sinner:hover .sinner-name{color:#6090c0}
+
+    /* ── EMERGENCE ── */
+    #emergence{
+      min-height:100vh;background:radial-gradient(ellipse at 50% 60%,#0a0818,#020208 60%,#000);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      text-align:center;padding:80px 24px;position:relative
+    }
+    .em-it{font-family:var(--font-t);font-size:clamp(1.1rem,3vw,1.8rem);font-style:italic;color:rgba(200,164,74,.45);margin-bottom:12px}
+    .em-en{font-style:italic;font-size:clamp(.9rem,2.2vw,1.2rem);color:rgba(200,180,140,.5);margin-bottom:52px}
+    .em-title{font-family:var(--font-t);font-size:clamp(1.6rem,5vw,3rem);font-weight:900;margin-bottom:22px}
+    .em-body{max-width:500px;font-style:italic;color:#a09880;line-height:1.9;margin-bottom:44px;font-size:.98rem}
+    .em-foot{font-family:var(--font-t);font-size:8px;letter-spacing:.32em;color:rgba(200,164,74,.25);margin-top:56px}
+  </style>
+</head>
+<body>
+
+<div id="progress-top"></div>
+<div id="depth-bar"><div id="depth-fill"></div></div>
+
+<!-- ═══ LANDING ═══ -->
+<section id="landing">
+  <div class="stars" id="star-field"></div>
+  <p class="l-eye reveal">Dante Alighieri · Inferno · After Mary Jo Bang</p>
+  <h1 class="l-title reveal reveal-d1">Navigate<br><span>the Inferno</span></h1>
+  <p class="l-sub reveal reveal-d2">All Nine Circles · Cantos I–XXXIV</p>
+  <div class="l-intro reveal reveal-d3">
+    <p>Midway through the journey of our life, Dante comes to in a <strong>dark wood</strong> — the <em>selva oscura</em>, the right road lost. Three beasts block his path. Then from the shadows steps the poet <strong>Virgil</strong>, sent by Beatrice from Heaven, to guide him through the place without hope — so he might emerge, and see the stars again.</p>
+  </div>
+  <a href="#limbo" class="cta reveal">Begin Your Descent</a>
+  <div class="scroll-hint"><span>SCROLL</span><div class="scroll-line"></div></div>
+</section>
+
+<!-- ═══ I — LIMBO ═══ -->
+<section class="cs" id="limbo">
+  <div class="inner">
+    <div class="scene reveal"><canvas data-scene="limbo"></canvas><span class="scene-label">CIRCLE I — LIMBO</span></div>
+    <div class="ch reveal">
+      <div class="ch-num">I</div>
+      <p class="ch-eye">Circle the First</p>
+      <h2 class="ch-name">Limbo</h2>
+      <p class="ch-canto">Canto IV</p>
+      <p class="ch-sin">No sin — only the absence of baptism. The virtuous pagans and the unbaptized good dwell here in a twilight that is not quite torment, and not quite peace.</p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal reveal-d1">
+        <p class="c-lbl">Contrapasso</p>
+        <p class="c-ttl">Longing Without Hope</p>
+        <p>No flames, no ice — only the eternal soft ache of knowing what can never be recovered. They exist in noble half-light, permanently excluded, aware of exactly what they lack.</p>
+      </div>
+      <div class="sinners-card reveal reveal-d2">
+        <p class="c-lbl" style="font-family:var(--font-t);font-size:8px;letter-spacing:.4em;opacity:.5;margin-bottom:14px">Notable Souls</p>
+        <div class="sinner"><span class="sinner-name">Homer</span><div class="sinner-desc">The sovereign poet — greets Virgil as an equal; Dante joins their company as a sixth great among ancients.</div></div>
+        <div class="sinner"><span class="sinner-name">Aristotle</span><div class="sinner-desc">"The master of those who know" — seated at the center of a philosophic court, nearest the faint inner light.</div></div>
+        <div class="sinner"><span class="sinner-name">Virgil</span><div class="sinner-desc">Dante's guide belongs here himself — he leads Dante through a circle he can never permanently leave.</div></div>
+        <div class="sinner"><span class="sinner-name">Saladin</span><div class="sinner-desc">The great Muslim leader, standing alone and apart from the classical company — a gesture of Dante's complicated respect.</div></div>
+      </div>
+    </div>
+    <div class="quote reveal" style="border-color:rgba(180,160,80,.3)">
+      <p class="q-text">The hemisphere of sighs — not cries. Just the soft exhalation of a grief so practiced it has lost its edge. Even in sorrow, they had the dignity of those who understand exactly what has happened to them.</p>
+      <p class="q-attr">— After Mary Jo Bang's <em>Inferno</em> (Graywolf Press, 2012) · Canto IV</p>
+    </div>
+  </div>
+  <div class="divider"><svg viewBox="0 0 1200 55" preserveAspectRatio="none"><path d="M0,0 Q200,40 400,15 Q600,0 800,38 Q1000,55 1200,20 L1200,55 L0,55Z" fill="#100007"/></svg></div>
+</section>
+
+<!-- ═══ II — LUST ═══ -->
+<section class="cs" id="lust">
+  <div class="inner">
+    <div class="scene reveal"><canvas data-scene="lust"></canvas><span class="scene-label">CIRCLE II — LUST</span></div>
+    <div class="ch reveal">
+      <div class="ch-num">II</div>
+      <p class="ch-eye">Circle the Second</p>
+      <h2 class="ch-name">Lust</h2>
+      <p class="ch-canto">Canto V</p>
+      <p class="ch-sin">Those who let desire override reason — who surrendered will to appetite. Minos judges each soul; his coiling tail marks the number of their circle.</p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal reveal-d1">
+        <p class="c-lbl">Contrapasso</p>
+        <p class="c-ttl">Swept in the Whirlwind</p>
+        <p>As they were swept away by passion in life — helpless before desire's gale — so they are swept forever in a shrieking dark storm. The metaphor became the only reality.</p>
+      </div>
+      <div class="sinners-card reveal reveal-d2">
+        <p class="c-lbl" style="font-family:var(--font-t);font-size:8px;letter-spacing:.4em;opacity:.5;margin-bottom:14px">Notable Souls</p>
+        <div class="sinner"><span class="sinner-name">Francesca da Rimini &amp; Paolo</span><div class="sinner-desc">Lovers murdered by her husband. Francesca tells Dante their story so gracefully that he faints from pity — the only time he does.</div></div>
+        <div class="sinner"><span class="sinner-name">Cleopatra &amp; Dido</span><div class="sinner-desc">Queens whose empires collapsed around the fulcrum of love.</div></div>
+        <div class="sinner"><span class="sinner-name">Helen of Troy</span><div class="sinner-desc">Her face launched a thousand ships and ten years of ruin — she bears the weight of a war she did not choose.</div></div>
+        <div class="sinner"><span class="sinner-name">Achilles</span><div class="sinner-desc">Killed in ambush — betrayed by the very desire that made him vulnerable.</div></div>
+      </div>
+    </div>
+    <div class="quote reveal" style="border-color:rgba(200,50,80,.3)">
+      <p class="q-text">She said: <em>There is no greater grief than to remember happiness in misery.</em> But we were reading — alone — and our eyes met over the page, and we went pale. One moment. That day we read no further.</p>
+      <p class="q-attr">— After Dante · Canto V · Francesca's speech</p>
+    </div>
+  </div>
+  <div class="divider"><svg viewBox="0 0 1200 55" preserveAspectRatio="none"><path d="M0,55 L0,20 Q300,55 600,10 Q900,0 1200,35 L1200,55Z" fill="#060f06"/></svg></div>
+</section>
+
+<!-- ═══ III — GLUTTONY ═══ -->
+<section class="cs" id="gluttony">
+  <div class="inner">
+    <div class="scene reveal"><canvas data-scene="gluttony"></canvas><span class="scene-label">CIRCLE III — GLUTTONY</span></div>
+    <div class="ch reveal">
+      <div class="ch-num">III</div>
+      <p class="ch-eye">Circle the Third</p>
+      <h2 class="ch-name">Gluttony</h2>
+      <p class="ch-canto">Canto VI</p>
+      <p class="ch-sin">Those who made appetite an end in itself — who consumed without conscience, gorged and wasted and took more than their share of the world's abundance.</p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal reveal-d1">
+        <p class="c-lbl">Contrapasso</p>
+        <p class="c-ttl">Face-down in Freezing Filth</p>
+        <p>They gorged on beauty and pleasure. Now they lie in freezing, foul-smelling slush as endless hail, black water, and snow falls without pause. Cerberus tears at their flesh whenever they surface.</p>
+      </div>
+      <div class="sinners-card reveal reveal-d2">
+        <p class="c-lbl" style="font-family:var(--font-t);font-size:8px;letter-spacing:.4em;opacity:.5;margin-bottom:14px">Notable Souls</p>
+        <div class="sinner"><span class="sinner-name">Ciacco — "the Pig"</span><div class="sinner-desc">A Florentine Dante knew in life. He rises from the slime, prophesies Florence's political future with startling accuracy, then sinks back wordlessly into the mud.</div></div>
+        <div class="sinner"><span class="sinner-name">The Anonymous Masses</span><div class="sinner-desc">Most gluttons here are nameless — indulgence in life erased distinction. They became a mass. The punishment mirrors the life.</div></div>
+      </div>
+    </div>
+    <div class="quote reveal" style="border-color:rgba(60,130,50,.3)">
+      <p class="q-text">Cerberus bellows over the people sunk into the slush, flaying and quartering them. In the downpour they howl like dogs. They turn from side to side, as if a dry side might exist somewhere.</p>
+      <p class="q-attr">— After Dante · Bang translation · Canto VI</p>
+    </div>
+  </div>
+  <div class="divider"><svg viewBox="0 0 1200 55" preserveAspectRatio="none"><path d="M0,30 Q200,5 400,40 Q600,60 800,20 Q1000,0 1200,30 L1200,55 L0,55Z" fill="#0d0c00"/></svg></div>
+</section>
+
+<!-- ═══ IV — GREED ═══ -->
+<section class="cs" id="greed">
+  <div class="inner">
+    <div class="scene reveal"><canvas data-scene="greed"></canvas><span class="scene-label">CIRCLE IV — GREED</span></div>
+    <div class="ch reveal">
+      <div class="ch-num">IV</div>
+      <p class="ch-eye">Circle the Fourth</p>
+      <h2 class="ch-name">Greed</h2>
+      <p class="ch-canto">Canto VII</p>
+      <p class="ch-sin">Hoarders and spendthrifts — two opposite failures of the same virtue, the right relationship to material things — meet here in endless collision.</p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal reveal-d1">
+        <p class="c-lbl">Contrapasso</p>
+        <p class="c-ttl">Pushing Heavy Weights</p>
+        <p>Two columns push boulders around a semicircle and crash into each other at the midpoint — <em>"Why do you hoard?"</em> / <em>"Why do you waste?"</em> — then they separate and do it again. Forever. The weights are what they clung to or threw away.</p>
+      </div>
+      <div class="sinners-card reveal reveal-d2">
+        <p class="c-lbl" style="font-family:var(--font-t);font-size:8px;letter-spacing:.4em;opacity:.5;margin-bottom:14px">Notable Souls</p>
+        <div class="sinner"><span class="sinner-name">Unnamed Clergy</span><div class="sinner-desc">Popes and cardinals — their faces so degraded by avarice that Dante cannot recognize them. In life they wore the Church's gold. In Hell, no distinguishing feature remains.</div></div>
+        <div class="sinner"><span class="sinner-name">Plutus (Guardian)</span><div class="sinner-desc">The wolf-like demon of wealth swells at the entrance. Virgil rebukes him — "Be still, accursed wolf" — and he collapses like a sail when the mast breaks. Name it plainly; it loses its power.</div></div>
+      </div>
+    </div>
+    <div class="quote reveal" style="border-color:rgba(150,130,0,.3)">
+      <p class="q-text">They clashed and each cried to the other: <em>Why do you hoard? Why do you blow it?</em> Then wheeled and pushed their weights back. And did it again. And again. For as long as forever lasts — which, down here, is the only unit of time.</p>
+      <p class="q-attr">— In the spirit of Bang's vernacular · Canto VII</p>
+    </div>
+  </div>
+  <div class="divider"><svg viewBox="0 0 1200 55" preserveAspectRatio="none"><path d="M0,10 Q150,40 300,15 Q450,0 600,35 Q750,55 900,20 Q1050,0 1200,30 L1200,55 L0,55Z" fill="#0f0000"/></svg></div>
+</section>
+
+<!-- ═══ V — WRATH ═══ -->
+<section class="cs" id="wrath">
+  <div class="inner">
+    <div class="scene reveal"><canvas data-scene="wrath"></canvas><span class="scene-label">CIRCLE V — WRATH</span></div>
+    <div class="ch reveal">
+      <div class="ch-num">V</div>
+      <p class="ch-eye">Circle the Fifth</p>
+      <h2 class="ch-name">Wrath</h2>
+      <p class="ch-canto">Cantos VII–VIII</p>
+      <p class="ch-sin">Two kinds of anger: those who acted out their rage on others, and those who held it inward until sullen bitterness became a second skin. Both are damned.</p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal reveal-d1">
+        <p class="c-lbl">Contrapasso</p>
+        <p class="c-ttl">The River Styx</p>
+        <p>The wrathful claw and bite each other in the black, fetid swamp — naked and mud-covered. Beneath the surface, the sullen gurgle their inward grief as broken words through slime. No escape in either direction.</p>
+      </div>
+      <div class="sinners-card reveal reveal-d2">
+        <p class="c-lbl" style="font-family:var(--font-t);font-size:8px;letter-spacing:.4em;opacity:.5;margin-bottom:14px">Notable Souls</p>
+        <div class="sinner"><span class="sinner-name">Filippo Argenti</span><div class="sinner-desc">An arrogant Florentine who grabs the side of the boat. Dante tells Virgil to let the other souls drag him under — and Virgil is proud. Dante's first moment of permitted anger.</div></div>
+        <div class="sinner"><span class="sinner-name">Phlegyas (Ferryman)</span><div class="sinner-desc">Rows them across the Styx in fury — he has been tricked into carrying a living soul. The City of Dis rises from the swamp ahead, glowing red from within.</div></div>
+      </div>
+    </div>
+    <div class="quote reveal" style="border-color:rgba(180,20,20,.35)">
+      <p class="q-text">Through the slime I saw souls submerged, their sighs making the surface bubble — <em>we were sullen in the sweet air the sun makes glad, and now we're sullen in this black mire.</em> This they sang in their gurgling throats.</p>
+      <p class="q-attr">— After Dante · Bang translation · Canto VII</p>
+    </div>
+  </div>
+  <div class="divider"><svg viewBox="0 0 1200 55" preserveAspectRatio="none"><polygon points="0,0 120,35 240,10 360,45 480,20 600,50 720,15 840,40 960,8 1080,38 1200,18 1200,55 0,55" fill="#0d0400"/></svg></div>
+</section>
+
+<!-- ═══ VI — HERESY ═══ -->
+<section class="cs" id="heresy">
+  <div class="inner">
+    <div class="scene reveal"><canvas data-scene="heresy"></canvas><span class="scene-label">CIRCLE VI — HERESY</span></div>
+    <div class="ch reveal">
+      <div class="ch-num">VI</div>
+      <p class="ch-eye">Circle the Sixth</p>
+      <h2 class="ch-name">Heresy</h2>
+      <p class="ch-canto">Cantos IX–XI</p>
+      <p class="ch-sin">Those who denied the immortality of the soul. They said death ends everything. An eternity spent proving them wrong is their punishment.</p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal reveal-d1">
+        <p class="c-lbl">Contrapasso</p>
+        <p class="c-ttl">Burning Open Tombs</p>
+        <p>They lie in glowing open sarcophagi — burning but not consumed. After Judgment Day, the lids close and they are sealed forever. They denied they would be here. They are here.</p>
+      </div>
+      <div class="sinners-card reveal reveal-d2">
+        <p class="c-lbl" style="font-family:var(--font-t);font-size:8px;letter-spacing:.4em;opacity:.5;margin-bottom:14px">Notable Souls</p>
+        <div class="sinner"><span class="sinner-name">Farinata degli Uberti</span><div class="sinner-desc">The great Ghibelline general rises to his full height from the tomb and immediately argues Florentine politics with Dante, as though Hell is merely an inconvenience. He also predicts Dante's exile.</div></div>
+        <div class="sinner"><span class="sinner-name">Cavalcante de' Cavalcanti</span><div class="sinner-desc">Father of Dante's closest friend Guido, desperately asking why Guido isn't here too. Dante's ambiguous answer makes him fall back into the tomb in grief.</div></div>
+      </div>
+    </div>
+    <div class="quote reveal" style="border-color:rgba(200,80,0,.3)">
+      <p class="q-text">A voice from one of the tombs: <em>O Tuscan, moving through this city of fire — stay a moment.</em> His tone was commanding. His bearing was that of someone always obeyed, who saw no reason to stop now. Even here. Especially here.</p>
+      <p class="q-attr">— After Dante / Bang · Canto X · Farinata</p>
+    </div>
+  </div>
+  <div class="divider"><svg viewBox="0 0 1200 55" preserveAspectRatio="none"><path d="M0,55 L0,25 Q100,0 200,30 Q400,60 600,18 Q800,0 1000,35 Q1100,50 1200,22 L1200,55Z" fill="#0a0000"/></svg></div>
+</section>
+
+<!-- ═══ VII — VIOLENCE ═══ -->
+<section class="cs" id="violence">
+  <div class="inner">
+    <div class="scene reveal"><canvas data-scene="violence"></canvas><span class="scene-label">CIRCLE VII — VIOLENCE</span></div>
+    <div class="ch reveal">
+      <div class="ch-num">VII</div>
+      <p class="ch-eye">Circle the Seventh</p>
+      <h2 class="ch-name">Violence</h2>
+      <p class="ch-canto">Cantos XII–XVII</p>
+      <p class="ch-sin">Three concentric rings for three targets of violence: <em>others</em> (tyrants, murderers), <em>the self</em> (suicides, squanderers), and <em>God, nature, and art</em> (blasphemers, sodomites, usurers).</p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal reveal-d1">
+        <p class="c-lbl">Contrapasso — Three Rings</p>
+        <p class="c-ttl">Blood · Wood · Sand</p>
+        <p><strong>Ring 1:</strong> Boiling river of blood (Phlegethon) — centaurs patrol the banks with arrows. <strong>Ring 2:</strong> Suicides transformed into thorny trees, torn by Harpies; they speak only when they bleed. <strong>Ring 3:</strong> Burning sand, fire raining from above.</p>
+      </div>
+      <div class="sinners-card reveal reveal-d2">
+        <p class="c-lbl" style="font-family:var(--font-t);font-size:8px;letter-spacing:.4em;opacity:.5;margin-bottom:14px">Notable Souls</p>
+        <div class="sinner"><span class="sinner-name">Pier della Vigna</span><div class="sinner-desc">Frederick II's beloved chancellor, imprisoned on false charges; he killed himself. As a tree he weeps and bleeds and tells his story with extraordinary dignity.</div></div>
+        <div class="sinner"><span class="sinner-name">Capaneus</span><div class="sinner-desc">The great blasphemer who screamed at Zeus as lightning struck him. In Hell he still scorns God — and his contempt seems to cost him nothing. The strangest punishment here.</div></div>
+        <div class="sinner"><span class="sinner-name">Brunetto Latini</span><div class="sinner-desc">Dante's beloved teacher. Dante walks beside him as long as he can. "If my Tesoro lives," Brunetto says, "I live in it." He runs away and seems — of all of them — a winner.</div></div>
+      </div>
+    </div>
+    <div class="quote reveal" style="border-color:rgba(140,10,10,.35)">
+      <p class="q-text">He looked up at Dante — not with shame, not even sorrow, but with something like the old affection, recognizable from thirty years before. He ran beside the boat and kept looking up: <em>If my Tesoro lives, I live in it. I ask nothing more.</em></p>
+      <p class="q-attr">— After Dante / Bang · Canto XV · Brunetto Latini</p>
+    </div>
+  </div>
+  <div class="divider"><svg viewBox="0 0 1200 55" preserveAspectRatio="none"><path d="M0,20 Q200,55 400,25 Q600,0 800,45 Q1000,65 1200,30 L1200,55 L0,55Z" fill="#080012"/></svg></div>
+</section>
+
+<!-- ═══ VIII — FRAUD ═══ -->
+<section class="cs" id="fraud">
+  <div class="inner">
+    <div class="scene reveal"><canvas data-scene="fraud"></canvas><span class="scene-label">CIRCLE VIII — FRAUD</span></div>
+    <div class="ch reveal">
+      <div class="ch-num">VIII</div>
+      <p class="ch-eye">Circle the Eighth</p>
+      <h2 class="ch-name">Fraud</h2>
+      <p class="ch-canto">Cantos XVIII–XXX</p>
+      <p class="ch-sin">Those who used reason — humanity's greatest gift — to deceive. Ten ditches of Malebolge, each housing a different flavor of deliberate betrayal. This is where Dante lingers longest.</p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal reveal-d1">
+        <p class="c-lbl">The Ten Malebolge</p>
+        <p class="c-ttl">Ten Ditches, Ten Punishments</p>
+        <p style="font-size:.82rem;line-height:1.65;opacity:.8">
+          I — Panderers/Seducers: whipped by demons &nbsp;·&nbsp;
+          II — Flatterers: submerged in excrement &nbsp;·&nbsp;
+          III — Simoniacs: stuffed headfirst into rock, feet afire &nbsp;·&nbsp;
+          IV — Diviners: heads twisted backward &nbsp;·&nbsp;
+          V — Corrupt officials: boiling pitch &nbsp;·&nbsp;
+          VI — Hypocrites: gilded leaden robes &nbsp;·&nbsp;
+          VII — Thieves: dissolve into serpents &nbsp;·&nbsp;
+          VIII — Evil counselors: wrapped in flame &nbsp;·&nbsp;
+          IX — Sowers of discord: split open by a sword &nbsp;·&nbsp;
+          X — Falsifiers: every plague
+        </p>
+      </div>
+      <div class="sinners-card reveal reveal-d2">
+        <p class="c-lbl" style="font-family:var(--font-t);font-size:8px;letter-spacing:.4em;opacity:.5;margin-bottom:14px">Notable Souls</p>
+        <div class="sinner"><span class="sinner-name">Ulysses / Odysseus</span><div class="sinner-desc">Wrapped in flame. Tells Dante his final fatal voyage past the Pillars of Hercules into the unknown — a speech so beautiful it nearly justifies the fraud that put him here.</div></div>
+        <div class="sinner"><span class="sinner-name">Caiaphas</span><div class="sinner-desc">The high priest who condemned Christ — crucified flat on the ground so every soul must walk across him for eternity.</div></div>
+        <div class="sinner"><span class="sinner-name">Pope Nicholas III</span><div class="sinner-desc">Jammed headfirst into rock, feet on fire. Mistakes Dante for the not-yet-dead Boniface VIII and is briefly thrilled at the early arrival.</div></div>
+      </div>
+    </div>
+    <div class="quote reveal" style="border-color:rgba(100,30,150,.3)">
+      <p class="q-text"><em>O brothers — you who have reached the west after a hundred thousand dangers — don't deny the brief remaining watch your senses keep. You were not made to live as brutes, but to pursue virtue and knowledge.</em> With that short speech I made them so eager I could hardly have held them back.</p>
+      <p class="q-attr">— After Dante · Canto XXVI · Ulysses speaks</p>
+    </div>
+  </div>
+  <div class="divider"><svg viewBox="0 0 1200 55" preserveAspectRatio="none"><path d="M0,0 L150,30 L220,8 L320,40 L460,12 L580,45 L700,8 L820,38 L940,5 L1080,35 L1200,15 L1200,55 L0,55Z" fill="#000508"/></svg></div>
+</section>
+
+<!-- ═══ IX — TREACHERY ═══ -->
+<section class="cs" id="treachery">
+  <div class="inner">
+    <div class="scene reveal"><canvas data-scene="treachery"></canvas><span class="scene-label">CIRCLE IX — TREACHERY</span></div>
+    <div class="ch reveal">
+      <div class="ch-num">IX</div>
+      <p class="ch-eye">Circle the Ninth · The Final Circle</p>
+      <h2 class="ch-name">Treachery</h2>
+      <p class="ch-canto">Cantos XXXI–XXXIV</p>
+      <p class="ch-sin">Those who betrayed those who trusted them — family, country, guests, lords. The lake of Cocytus. Love is warmth; betrayal is its absence. Here, everything is frozen.</p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal reveal-d1">
+        <p class="c-lbl">Contrapasso — Four Zones</p>
+        <p class="c-ttl">The Lake of Cocytus</p>
+        <p style="font-size:.85rem;line-height:1.65;opacity:.8">
+          <strong>Caïna</strong> — traitors to family, bowed in ice &nbsp;·&nbsp;
+          <strong>Antenora</strong> — traitors to country &nbsp;·&nbsp;
+          <strong>Ptolomea</strong> — traitors to guests (souls arrive while their bodies still walk on earth) &nbsp;·&nbsp;
+          <strong>Judecca</strong> — traitors to lords, sealed entirely beneath the ice
+        </p>
+      </div>
+      <div class="sinners-card reveal reveal-d2">
+        <p class="c-lbl" style="font-family:var(--font-t);font-size:8px;letter-spacing:.4em;opacity:.5;margin-bottom:14px">Notable Souls</p>
+        <div class="sinner"><span class="sinner-name">Count Ugolino</span><div class="sinner-desc">Gnaws the skull of Archbishop Ruggieri — who imprisoned him and his sons and starved them to death. He pauses to tell the story, then returns to it. Dante does not tell him to stop.</div></div>
+        <div class="sinner"><span class="sinner-name">Bocca degli Abati</span><div class="sinner-desc">Florentine traitor at Montaperti. Dante steps on his head, grabs his hair, and refuses to release him until he gives his name — a moment of extraordinary ruthlessness.</div></div>
+        <div class="sinner"><span class="sinner-name">Judas · Brutus · Cassius</span><div class="sinner-desc">Chewed in Satan's three mouths. Judas (head inside) betrayed his lord. Brutus and Cassius betrayed Caesar — founder of the empire God ordained. The three worst sinners in history, at the universe's lowest point.</div></div>
+      </div>
+    </div>
+    <div class="quote reveal" style="border-color:rgba(80,130,180,.3)">
+      <p class="q-text">He wiped his mouth on the skull's hair, then said: <em>You want me to renew a desperate grief. But if my words can seed infamy for this traitor that I'm gnawing — I'll speak, and weep at the same time.</em></p>
+      <p class="q-attr">— After Dante · Canto XXXIII · Ugolino</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ EMERGENCE ═══ -->
+<section id="emergence">
+  <div class="stars" id="star-field-2"></div>
+  <p class="em-it reveal">E quindi uscimmo a riveder le stelle.</p>
+  <p class="em-en reveal reveal-d1">And then we came out to see once more the stars.</p>
+  <h2 class="em-title reveal reveal-d2">The Ascent</h2>
+  <p class="em-body reveal reveal-d3">
+    Dante and Virgil climb Satan's frozen body through the center of the earth, emerge beneath an open sky. It is before dawn. The air is clean. Above them: stars. The same stars that shone above the dark wood are now the sign that they have passed through everything — and survived the seeing.
+  </p>
+  <div class="quote reveal" style="border-color:rgba(200,164,74,.25);max-width:540px;margin-top:0">
+    <p class="q-text" style="color:#c8b87a">They walked out through a round opening and saw once again the beautiful things the sky holds — and came out to see the stars.</p>
+    <p class="q-attr">— Dante Alighieri · Inferno · Final line · Canto XXXIV</p>
+  </div>
+  <p class="em-foot reveal">Dante Alighieri · Inferno · ca. 1308–1320 · Trans. Mary Jo Bang · Graywolf Press · 2012</p>
+</section>
+
+<script>
+// ── STARS ──
+function makeStars(id, n) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = (Math.random() * 1.8 + 0.4).toFixed(1);
+    s.style.cssText = `width:${sz}px;height:${sz}px;top:${(Math.random()*100).toFixed(1)}%;left:${(Math.random()*100).toFixed(1)}%;--d:${(Math.random()*4+2).toFixed(1)}s;--delay:-${(Math.random()*4).toFixed(1)}s;--a:${(Math.random()*.15+.03).toFixed(2)};--b:${(Math.random()*.6+.2).toFixed(2)}`;
+    el.appendChild(s);
+  }
+}
+makeStars('star-field', 100);
+makeStars('star-field-2', 180);
+
+// ── SCROLL PROGRESS ──
+const prog = document.getElementById('progress-top');
+const fill = document.getElementById('depth-fill');
+window.addEventListener('scroll', () => {
+  const p = Math.min(window.scrollY / (document.body.scrollHeight - window.innerHeight), 1);
+  prog.style.transform = `scaleX(${p})`;
+  fill.style.height = (p * 100) + '%';
+}, {passive: true});
+
+// ── REVEAL OBSERVER ──
+const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }), {threshold: .1, rootMargin: '0px 0px -30px 0px'});
+document.querySelectorAll('.reveal').forEach(el => ro.observe(el));
+
+// ── SINNER TOGGLE (touch) ──
+document.querySelectorAll('.sinner').forEach(el => {
+  el.addEventListener('click', () => el.classList.toggle('open'));
+});
+
+// ── CANVAS SCENES ──
+const SCENES = {
+  limbo(ctx, w, h) {
+    const souls = Array.from({length: 14}, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      r: 5 + Math.random() * 12,
+      vy: -(0.15 + Math.random() * 0.25),
+      vx: (Math.random() - 0.5) * 0.3,
+      op: Math.random() * 0.35 + 0.05,
+      dop: (Math.random() > .5 ? 1 : -1) * 0.003,
+    }));
+    return () => {
+      ctx.clearRect(0, 0, w, h);
+      souls.forEach(s => {
+        s.y += s.vy; s.x += s.vx;
+        s.op += s.dop;
+        if (s.op > 0.45 || s.op < 0.04) s.dop *= -1;
+        if (s.y + s.r < 0) { s.y = h + s.r; s.x = Math.random() * w; }
+        const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
+        g.addColorStop(0, `rgba(200,175,110,${s.op})`);
+        g.addColorStop(1, `rgba(200,175,110,0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      });
+    };
+  },
+
+  lust(ctx, w, h) {
+    const cx = w / 2, cy = h / 2;
+    const pts = Array.from({length: 50}, (_, i) => ({
+      a: (i / 50) * Math.PI * 2,
+      r: 18 + Math.random() * 90,
+      sp: 0.006 + Math.random() * 0.012,
+      sz: 1.5 + Math.random() * 3.5,
+      op: 0.35 + Math.random() * 0.5,
+      cr: 160 + Math.floor(Math.random() * 80),
+      cg: 20 + Math.floor(Math.random() * 35),
+      cb: 50 + Math.floor(Math.random() * 40),
+    }));
+    return () => {
+      ctx.clearRect(0, 0, w, h);
+      // faint vortex glow
+      const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, 90);
+      grd.addColorStop(0, 'rgba(140,10,40,.1)');
+      grd.addColorStop(1, 'rgba(140,10,40,0)');
+      ctx.fillStyle = grd; ctx.fillRect(0, 0, w, h);
+      pts.forEach(p => {
+        p.a += p.sp;
+        const x = cx + Math.cos(p.a) * p.r;
+        const y = cy + Math.sin(p.a) * p.r * 0.38;
+        ctx.fillStyle = `rgba(${p.cr},${p.cg},${p.cb},${p.op})`;
+        ctx.beginPath(); ctx.arc(x, y, p.sz, 0, Math.PI * 2); ctx.fill();
+      });
+    };
+  },
+
+  gluttony(ctx, w, h) {
+    const drops = Array.from({length: 70}, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      len: 8 + Math.random() * 18,
+      sp: 1.8 + Math.random() * 3.5,
+      op: 0.08 + Math.random() * 0.25,
+    }));
+    const hail = Array.from({length: 20}, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      r: 1.5 + Math.random() * 3,
+      sp: 0.8 + Math.random() * 1.5, op: 0.1 + Math.random() * 0.2,
+    }));
+    return () => {
+      ctx.clearRect(0, 0, w, h);
+      // green murk overlay
+      ctx.fillStyle = 'rgba(10,30,8,0.25)';
+      ctx.fillRect(0, 0, w, h);
+      drops.forEach(d => {
+        d.y += d.sp;
+        if (d.y > h) { d.y = -d.len; d.x = Math.random() * w; }
+        ctx.strokeStyle = `rgba(60,130,45,${d.op})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 0.8, d.y + d.len); ctx.stroke();
+      });
+      hail.forEach(h2 => {
+        h2.y += h2.sp;
+        if (h2.y > h) { h2.y = 0; h2.x = Math.random() * w; }
+        ctx.fillStyle = `rgba(100,160,90,${h2.op})`;
+        ctx.beginPath(); ctx.arc(h2.x, h2.y, h2.r, 0, Math.PI * 2); ctx.fill();
+      });
+    };
+  },
+
+  greed(ctx, w, h) {
+    const mk = (side) => Array.from({length: 10}, () => ({
+      bx: side === 'L' ? 30 + Math.random() * 60 : w - 90 + Math.random() * 60,
+      y: 30 + Math.random() * (h - 60),
+      r: 10 + Math.random() * 14,
+    }));
+    const left = mk('L'), right = mk('R');
+    let t = 0;
+    return () => {
+      ctx.clearRect(0, 0, w, h);
+      t += 0.012;
+      const off = Math.sin(t) * (w / 2 - 80);
+      left.forEach(b => {
+        ctx.fillStyle = 'rgba(160,130,20,.45)';
+        ctx.beginPath(); ctx.arc(b.bx + off, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(200,170,40,.2)'; ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+      right.forEach(b => {
+        ctx.fillStyle = 'rgba(130,105,10,.45)';
+        ctx.beginPath(); ctx.arc(b.bx - off, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(180,150,30,.2)'; ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+      // collision flash
+      const impact = Math.abs(Math.sin(t));
+      if (impact > 0.92) {
+        const a = (impact - 0.92) / 0.08;
+        ctx.fillStyle = `rgba(220,190,60,${a * 0.3})`;
+        ctx.fillRect(w/2 - 40, 0, 80, h);
+        ctx.fillStyle = `rgba(220,190,60,${a * 0.7})`;
+        ctx.font = `bold 10px 'Cinzel', serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('Why hoard?', w * 0.3, h / 2);
+        ctx.fillText('Why waste?', w * 0.7, h / 2);
+      }
+    };
+  },
+
+  wrath(ctx, w, h) {
+    const bubbles = Array.from({length: 22}, () => ({
+      x: Math.random() * w,
+      y: h * 0.5 + Math.random() * h * 0.4,
+      r: 2 + Math.random() * 9,
+      sp: 0.25 + Math.random() * 0.6,
+      op: 0,
+      maxOp: 0.2 + Math.random() * 0.3,
+    }));
+    let t = 0;
+    return () => {
+      ctx.clearRect(0, 0, w, h);
+      t += 0.018;
+      // water fill
+      ctx.fillStyle = 'rgba(18,2,2,.5)';
+      ctx.fillRect(0, h * 0.42, w, h);
+      // surface wave
+      ctx.beginPath(); ctx.moveTo(0, h * 0.42);
+      for (let x = 0; x <= w; x += 3) {
+        const y = h * 0.42 + Math.sin(x * 0.025 + t) * 7 + Math.sin(x * 0.055 + t * 1.6) * 3;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h); ctx.lineTo(0, h);
+      ctx.fillStyle = 'rgba(90,5,5,.35)'; ctx.fill();
+      // bubbles
+      bubbles.forEach(b => {
+        b.y -= b.sp;
+        b.op = Math.min(b.op + 0.015, b.maxOp);
+        if (b.y < h * 0.38) { b.y = h * 0.85 + Math.random() * h * 0.12; b.x = Math.random() * w; b.op = 0; }
+        ctx.strokeStyle = `rgba(160,30,30,${b.op})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+      });
+      // struggling figures suggestion
+      [-0.25, 0, 0.25].forEach((off, i) => {
+        const fx = w * (0.2 + i * 0.3) + Math.sin(t * 0.7 + i) * 6;
+        const fy = h * 0.38;
+        ctx.fillStyle = 'rgba(80,10,10,.4)';
+        ctx.beginPath(); ctx.arc(fx, fy, 7, 0, Math.PI * 2); ctx.fill();
+      });
+    };
+  },
+
+  heresy(ctx, w, h) {
+    const flames = Array.from({length: 14}, (_, i) => ({
+      x: (i / 14) * w + w / 28,
+      hgt: 45 + Math.random() * 80,
+      wid: 14 + Math.random() * 18,
+      ph: Math.random() * Math.PI * 2,
+      sp: 0.04 + Math.random() * 0.04,
+    }));
+    // tomb rectangles
+    const tombs = [w * .15, w * .38, w * .6, w * .82].map(x => ({x, open: Math.random() > 0.5}));
+    let t = 0;
+    return () => {
+      ctx.clearRect(0, 0, w, h);
+      t += 0.035;
+      // draw tombs
+      tombs.forEach(tb => {
+        ctx.strokeStyle = 'rgba(140,60,10,.4)'; ctx.lineWidth = 1.5;
+        const tw = 55, th2 = 80, ty = h - th2 - 12;
+        ctx.strokeRect(tb.x - tw/2, ty, tw, th2);
+        // glow inside
+        const ig = ctx.createLinearGradient(tb.x, ty, tb.x, ty + th2);
+        ig.addColorStop(0, 'rgba(200,80,10,.3)');
+        ig.addColorStop(1, 'rgba(80,20,0,.1)');
+        ctx.fillStyle = ig;
+        ctx.fillRect(tb.x - tw/2 + 2, ty + 2, tw - 4, th2 - 4);
+        // lid offset
+        ctx.strokeRect(tb.x - tw/2, ty - 8, tw, 8);
+      });
+      // flames rising from tombs
+      flames.forEach(f => {
+        const flk = Math.sin(t * 2.5 + f.ph) * 0.35 + 0.72;
+        const H = f.hgt * flk;
+        const tip = h - H;
+        const grd = ctx.createLinearGradient(f.x, h, f.x, tip);
+        grd.addColorStop(0, `rgba(220,85,5,.7)`);
+        grd.addColorStop(.45, `rgba(200,55,0,.45)`);
+        grd.addColorStop(1, `rgba(150,15,0,0)`);
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.moveTo(f.x - f.wid / 2, h);
+        ctx.bezierCurveTo(f.x - f.wid / 2, h - H * .35, f.x - 4, tip + H * .2, f.x + Math.sin(t * 1.2 + f.ph) * 7, tip);
+        ctx.bezierCurveTo(f.x + 4, tip + H * .2, f.x + f.wid / 2, h - H * .35, f.x + f.wid / 2, h);
+        ctx.fill();
+      });
+    };
+  },
+
+  violence(ctx, w, h) {
+    const drops = Array.from({length: 8}, () => ({
+      x: Math.random() * w, y: -20,
+      sz: 3 + Math.random() * 5, sp: 1.2 + Math.random() * 2.2,
+    }));
+    let t = 0;
+    // bare trees
+    const trees = [{x: w * .1, s: 1}, {x: w * .28, s: 0.75}, {x: w * .72, s: 0.9}, {x: w * .88, s: 1.1}];
+    function drawTree(x, s) {
+      const base = h * 0.63;
+      ctx.strokeStyle = `rgba(35,5,5,.65)`;
+      ctx.lineWidth = 2 * s;
+      const tr = (bx, by, ex, ey) => { ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke(); };
+      tr(x, base, x, base - 65 * s);
+      tr(x, base - 50 * s, x - 22 * s, base - 32 * s);
+      tr(x, base - 45 * s, x + 26 * s, base - 28 * s);
+      tr(x, base - 30 * s, x - 16 * s, base - 18 * s);
+      tr(x - 18 * s, base - 28 * s, x - 30 * s, base - 20 * s);
+    }
+    return () => {
+      ctx.clearRect(0, 0, w, h);
+      t += 0.018;
+      // blood river
+      ctx.beginPath(); ctx.moveTo(0, h * 0.63);
+      for (let x = 0; x <= w; x += 4) {
+        const y = h * 0.63 + Math.sin(x * 0.016 + t) * 9 + Math.sin(x * 0.042 - t * 0.65) * 4;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h); ctx.lineTo(0, h);
+      const rg = ctx.createLinearGradient(0, h * 0.63, 0, h);
+      rg.addColorStop(0, 'rgba(140,0,0,.7)'); rg.addColorStop(1, 'rgba(70,0,0,.9)');
+      ctx.fillStyle = rg; ctx.fill();
+      // trees
+      trees.forEach(tr => drawTree(tr.x, tr.s));
+      // blood drops from above
+      drops.forEach(d => {
+        d.y += d.sp;
+        if (d.y > h * 0.62) { d.y = -8 - Math.random() * 30; d.x = Math.random() * w; }
+        ctx.fillStyle = 'rgba(170,5,5,.55)';
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.sz, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(140,0,0,.2)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(d.x, d.y - d.sz); ctx.lineTo(d.x, d.y - d.sz - 12); ctx.stroke();
+      });
+    };
+  },
+
+  fraud(ctx, w, h) {
+    const snakes = Array.from({length: 5}, (_, i) => ({
+      baseY: (i + 0.7) * h / 5.5,
+      amp: 16 + i * 8,
+      freq: 0.018 + i * 0.004,
+      sp: 0.4 + i * 0.12,
+      phase: (i / 5) * Math.PI * 2,
+      r: 80 + i * 15, g: 20 + i * 8, b: 120 + i * 16,
+    }));
+    let t = 0;
+    return () => {
+      ctx.clearRect(0, 0, w, h);
+      t += 0.018;
+      snakes.forEach(s => {
+        const op = 0.45 + 0.15 * Math.sin(t * 0.5 + s.phase);
+        ctx.strokeStyle = `rgba(${s.r},${s.g},${s.b},${op.toFixed(2)})`;
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 2) {
+          const y = s.baseY + Math.sin(x * s.freq + t * s.sp + s.phase) * s.amp;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        // head - moves along the wave
+        const hx = (t * s.sp * 30 + s.phase * 50) % w;
+        const hy = s.baseY + Math.sin(hx * s.freq + t * s.sp + s.phase) * s.amp;
+        ctx.fillStyle = `rgba(${s.r},${s.g},${s.b},${op + 0.2})`;
+        ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, Math.PI * 2); ctx.fill();
+        // tongue flick
+        if (Math.sin(t * 3 + s.phase) > 0.7) {
+          const tx2 = hx + 8; const ty = hy;
+          ctx.strokeStyle = `rgba(200,50,50,.6)`; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(hx + 4, hy); ctx.lineTo(tx2, ty - 4); ctx.moveTo(hx + 4, hy); ctx.lineTo(tx2, ty + 4); ctx.stroke();
+        }
+      });
+    };
+  },
+
+  treachery(ctx, w, h) {
+    const crystals = Array.from({length: 18}, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      sz: 12 + Math.random() * 28,
+      op: 0, gsp: 0.0015 + Math.random() * 0.003,
+      rot: Math.random() * Math.PI * 2,
+    }));
+    const figures = [{x: w*.18, y: h*.52}, {x: w*.5, y: h*.6}, {x: w*.78, y: h*.47}];
+    return () => {
+      ctx.clearRect(0, 0, w, h);
+      // ice blue tint
+      ctx.fillStyle = 'rgba(0,20,35,.3)';
+      ctx.fillRect(0, 0, w, h);
+      // ice sheet at bottom
+      const ig = ctx.createLinearGradient(0, h * 0.6, 0, h);
+      ig.addColorStop(0, 'rgba(80,140,200,.08)');
+      ig.addColorStop(1, 'rgba(40,90,150,.18)');
+      ctx.fillStyle = ig; ctx.fillRect(0, h * 0.6, w, h * 0.4);
+
+      crystals.forEach(c => {
+        c.op += c.gsp;
+        if (c.op >= 0.42) { c.op = 0; c.x = Math.random() * w; c.y = Math.random() * h; c.sz = 12 + Math.random() * 28; c.rot = Math.random() * Math.PI * 2; }
+        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+        ctx.strokeStyle = `rgba(160,205,245,${c.op})`; ctx.lineWidth = 0.8;
+        for (let arm = 0; arm < 6; arm++) {
+          const a = (arm / 6) * Math.PI * 2;
+          const ex = Math.cos(a) * c.sz, ey = Math.sin(a) * c.sz;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ex, ey); ctx.stroke();
+          const bx = ex * 0.45, by = ey * 0.45;
+          [.5, -.5].forEach(sign => {
+            const ba = a + sign * Math.PI / 3;
+            ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(ba) * c.sz * .35, by + Math.sin(ba) * c.sz * .35); ctx.stroke();
+          });
+        }
+        ctx.restore();
+      });
+      // frozen figures
+      figures.forEach(f => {
+        ctx.fillStyle = 'rgba(100,160,210,.14)';
+        ctx.beginPath(); ctx.arc(f.x, f.y - 22, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(100,160,210,.14)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(f.x, f.y - 14); ctx.lineTo(f.x, f.y + 22); ctx.stroke();
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(f.x - 12, f.y); ctx.lineTo(f.x + 12, f.y); ctx.stroke();
+      });
+    };
+  },
+};
+
+// ── INIT & RUN SCENES ──
+document.querySelectorAll('[data-scene]').forEach(canvas => {
+  const type = canvas.dataset.scene;
+  const fn = SCENES[type];
+  if (!fn) return;
+  let raf, drawFn, running = false;
+
+  const setup = () => {
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    drawFn = fn(canvas.getContext('2d'), canvas.width, canvas.height);
+  };
+
+  const tick = () => { if (!running) return; drawFn(); raf = requestAnimationFrame(tick); };
+
+  const io = new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) {
+      if (!drawFn) setup();
+      running = true; tick();
+    } else {
+      running = false; cancelAnimationFrame(raf);
+    }
+  }, {threshold: 0.01});
+  io.observe(canvas);
+
+  window.addEventListener('resize', () => { if (running) setup(); }, {passive: true});
+});
+</script>
+</body>
+</html>
